@@ -12,6 +12,7 @@ LazyData: true
 Depends: 
         progress,
         ggplot2
+        R (>= 3.5.0)
 Imports:
         igraph,
         stats,
