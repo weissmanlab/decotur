@@ -1,87 +1,349 @@
-For questions please email rohan.mehta@elmhurst.edu.
-
 # DeCoTUR
 ## Detecting Coevolving Traits Using Relatives
-This package computes the "coevolution score" presented in [this manuscript](https://link.springer.com/article/10.1186/s12859-023-05363-4).
 
-## Updates
+DeCoTUR is an R package for detecting associations between genetic
+traits by examining correlated patterns of evolutionary change
+among closely related samples.
 
-10/15/26 - Dramatically refactored code to make the process many many times faster. In addition, now only returns significant pairs. 
+The method and coevolution score are described in
+[the original manuscript](https://link.springer.com/article/10.1186/s12859-023-05363-4).
 
-3/7/2023 - Removed a line of debug code that I missed earlier.
+For questions, please contact rohan.mehta@elmhurst.edu.
 
-2/2/2023 - Updated all code in preparation for manuscript submission
+## What's new in version 0.9.3
 
-6/1/2022 - Changed the significance test. It is not longer based on Fisher's exact test, but it is now based on a Poisson Binomial distribution. This change better reflects the fact that not every closely related pair has an equivalent chance of producing a signal.
+- Substantially improved computational efficiency and memory usage.
+- Automatic compression of identical directional-change patterns.
+- Exact Poisson-binomial significance testing.
+- Return only statistically significant trait associations.
+- Improved input validation, including checks for mismatched genome
+  ordering and missing presence-absence values.
+- Updated documentation, vignettes, and example datasets.
 
-6/1/2022 - Fixed an issue in an internal function which wasn't handling block sizes properly.
+See [NEWS.md](NEWS.md) for additional details.
 
 ## Installation
-This package is implemented in R. If you don't have `devtools`, then run
-`install.packages('devtools')`. If you don't have an updated Rtools installation, install it from 
-`https://cran.r-project.org/bin/windows/Rtools/` or `https://www.r-project.org/nosvn/winutf8/ucrt3/`.
 
-To install DeCoTUR, run
+Install the `remotes` package if it is not already available:
 
-`library(devtools)`
+```r
+install.packages("remotes")
+```
 
-`install_github("weissmanlab/decotur")`
+Install DeCoTUR directly from GitHub:
 
-You may also have to install the library `PoissonBinomial` via `install.packages('PoissonBinomial')`.
+```r
+remotes::install_github("weissmanlab/decotur")
+```
 
-To load DeCoTUR, run
-`library(DeCoTUR)`
-`library(PoissonBinomial)`
+Load the package:
 
-## Using DeCoTUR
-The primary function you would want to use is
+```r
+library(decotur)
+```
 
-`get_scores`
+Required R package dependencies are installed automatically.
 
-Everything else is a helper function. The function `get_scores` has many arguments. The two most important are the presence-absence matrix and the distance matrix.
+## Quick start
 
-For the presence-absence matrix, each row is a trait, and each column is a sample. For example
+DeCoTUR includes example data from 180 *Staphylococcus aureus*
+genomes.
 
-| Trait | Sample1 | Sample2 | ... | SampleN |
-| ----- | ------- | ------- | --- | -------- |
-| Trait1 | 1 | 0 | ... | 1 |
-| Trait2 | 1 | 1 | ... | 0 |
-| Trait3 | 1 | 1 | ... | 1 |
-| ... | ... | ... | ... | ... |
-| TraitM | 0 | 0 | ... | 1 |
+```r
+library(decotur)
 
-For the distance matrix, each row and column is a sample. For example
+data(example_trait_matrix)
+data(example_distance_matrix)
 
-| | Sample1 | Sample2 | ... | SampleN |
-| ----- | ------- | ------- | --- | -------- |
-| Sample1 | 0 | 0.001 | ... | 1.01 |
-| Sample2 | 0.001 | 0 | ... | 0.023 |
-| Sample3 | 6.07 | 1.97 | ... | 1.45 |
-| ... | ... | ... | ... | ... |
-| SampleN | 1.01 | 0.023 | ... | 0 |
+scores <- get_scores(
+    pa_matrix = trait_matrix,
+    distance_matrix = distance_matrix,
+    closepair_method = "fixednumber",
+    closepair_params = list(500, 1, TRUE),
+    downweight = TRUE,
+    verbose = TRUE
+)
 
-The other inputs to this function are: A) a method for determining the close-pair cutoff. This can be 
-1. Auto. It looks at the pairwise distance distribution and tries to find a cutoff that encompasses the first peak. Not recommended for first time use.
-2. Distance. You give it a distance cutoff, it uses it.
-3. Fraction. You give it a fraction (i.e. I want the 5% closest pairs, so my fraction is 0.05).
-4. Fixed Number. I.e. I want 500 close pairs.
+head(scores)
+```
 
-Each method requires particular parameters detailed in the function descriptions. Put those parameters in a list, and that's another input into the function. For instance, if you want to use the Fixed Number method, that requires 1) a number of close pairs (let's say 500), a random seed (let's say 1), and whether or not you want to see the histogram of the distance distribution (which I would recommend), so it's TRUE.
+This analysis selects 500 close pairs, calculates trait association
+scores, evaluates statistical significance, and returns significant
+trait associations.
 
-So for the closepair_params part of the argument, this example would need 
-`closepair_params = list(500, 1, TRUE)`
+## Input data
 
-B) A block size for computation. If you divide up the traits you want to evaluate into blocks, the computation goes much faster. Provided that you had a lot of traits to being with. If not, set this number to the number of traits.
+DeCoTUR requires two inputs: a presence-absence matrix and a
+pairwise distance matrix.
 
-C) Whether or not you want to downweight bushes to avoid a single bush dominating the score.
+### Presence-absence matrix
 
-D) Whether or not you want p values with your results. Default is TRUE, though my current implementation of this is fairly slow so you might want to set it to FALSE initially. I'm currently working on speeding it up using R packages that can handle very large matrices.
+Each row represents a trait, such as a gene family, allele,
+or binary phenotype. Each column represents a sample.
 
-E) Whether or not you want text output for progress. I would recommend keeping this at the default of TRUE.
+| Trait  | Sample1 | Sample2 | Sample3 | Sample4 |
+|--------|---------|---------|---------|---------|
+| Trait1 | 1       | 0       | 1       | 1       |
+| Trait2 | 1       | 1       | 0       | 0       |
+| Trait3 | 0       | 1       | 1       | 0       |
+| Trait4 | 0       | 0       | 1       | 1       |
 
-F) Whether or not you want to run the relatively "speed" optimized version or the relatively "memory" optimized version. In my experience, there is no reason to choose "memory" over "speed" so long as you have a small enough "blocksize", but the option is there in case you run into memory issues. I am currently working on using R packages that can handle very large matrices to obviate the need for the "memory" option.
+Entries must be either 0 (absence) or 1 (presence).
+Missing values are not supported.
+
+Row names should identify traits, and column names should
+identify samples.
+
+### Distance matrix
+
+Each row and column represents a sample, and each entry
+represents the genetic distance between two samples.
+
+|         | Sample1 | Sample2 | Sample3 | Sample4 |
+|---------|---------|---------|---------|---------|
+| Sample1 | 0       | 0.001   | 0.020   | 0.025   |
+| Sample2 | 0.001   | 0       | 0.019   | 0.024   |
+| Sample3 | 0.020   | 0.019   | 0       | 0.005   |
+| Sample4 | 0.025   | 0.024   | 0.005   | 0       |
+
+The distance matrix should be square and symmetric,
+with zero entries along the diagonal.
+
+**The samples must appear in the same order in both
+input matrices.**
+
+For named matrices, this can be verified using:
+
+```r
+identical(colnames(pa_matrix), rownames(distance_matrix))
+identical(colnames(pa_matrix), colnames(distance_matrix))
+```
+
+Both expressions should return `TRUE`.
+
+If the matrices contain the same samples but in different
+orders, they can be aligned using:
+
+```r
+pa_matrix <- pa_matrix[
+    , rownames(distance_matrix),
+    drop = FALSE
+]
+```
+
+Both matrices and data frames are supported.
+
+## Choosing close pairs
+
+DeCoTUR calculates associations using changes in trait states
+between closely related samples.
+
+Three methods are available for selecting close pairs:
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `distance` | `list(distance_cutoff, show_hist)` | Select pairs within a specified distance cutoff. |
+| `fraction` | `list(distance_fraction, show_hist)` | Determine the cutoff using a quantile of pairwise distances. |
+| `fixednumber` | `list(number_close_pairs, seed, show_hist)` | Select a specified number of close pairs, downsampling if necessary. |
+
+For example, to select 1,000 close pairs using random seed 1
+and display a histogram of pairwise distances:
+
+```r
+closepair_method = "fixednumber"
+closepair_params = list(1000, 1, TRUE)
+```
+
+For an explicit distance cutoff:
+
+```r
+closepair_method = "distance"
+closepair_params = list(0.0005, TRUE)
+```
+
+For a cutoff corresponding to the smallest 5% of
+pairwise distances:
+
+```r
+closepair_method = "fraction"
+closepair_params = list(0.05, TRUE)
+```
+
+The number of pairs selected by the fraction method may
+differ from the requested fraction because of ties and
+the choice of quantile cutoff.
+
+There is no universally optimal distance cutoff or number
+of close pairs. The appropriate choice depends on the
+genetic diversity and sampling structure of the dataset.
+
+## Additional arguments
+
+### Downweighting close-pair classes
+
+```r
+downweight = TRUE
+```
+
+By default, close pairs belonging to the same equivalence
+class (or bush) are downweighted to reduce redundancy
+among related comparisons.
+
+Set `downweight = FALSE` to assign equal weights to all
+close pairs.
+
+### Progress reporting
+
+```r
+verbose = TRUE
+```
+
+Displays progress messages and progress bars during
+the analysis. The default is `FALSE`.
+
+## Interpreting the output
+
+`get_scores()` returns a data frame containing only
+statistically significant trait associations.
+
+| Column | Description |
+|--------|-------------|
+| `Trait1` | First trait identifier |
+| `Trait2` | Second trait identifier |
+| `PositiveAssociation` | Weighted number of concordant directional changes |
+| `NegativeAssociation` | Weighted number of opposing directional changes |
+| `Score` | Maximum of the positive and negative association scores |
+| `UnweightedPositive` | Unweighted number of concordant changes |
+| `UnweightedNegative` | Unweighted number of opposing changes |
+| `pvalue` | Unadjusted upper-tail Poisson-binomial p-value |
+| `sig` | Significance after Bonferroni correction |
+
+Positive associations indicate that two traits tend to change
+in the same direction across close pairs. Negative associations
+indicate that the traits tend to change in opposite directions.
+
+Statistical significance is calculated from the total number
+of unweighted joint discordances using exact Poisson-binomial
+convolution.
+
+A Bonferroni correction is applied across all distinct pairs
+of retained traits. The returned p-values are unadjusted;
+multiple-testing correction is applied to the significance
+threshold.
+
+Associations can be ranked by score:
+
+```r
+scores <- scores[order(-scores$Score), ]
+head(scores)
+```
+
+Or by statistical significance:
+
+```r
+scores <- scores[order(scores$pvalue), ]
+head(scores)
+```
+
+If no significant associations are detected, an empty data
+frame with the same output columns is returned.
+
+Results can be exported using:
+
+```r
+write.csv(scores, "decotur_results.csv", row.names = FALSE)
+```
+
+## Computational performance
+
+DeCoTUR reduces computational requirements by:
+
+- Grouping traits with identical directional-change patterns.
+- Computing association scores using matrix multiplication.
+- Avoiding repeated calculations of identical null distributions.
+- Expanding pattern-level associations into individual trait
+  pairs only after significance testing.
+
+In an example benchmark using 1,153 genomes and 26,063
+initial traits, the following performance was observed:
+
+| Quantity | Value |
+|----------|------:|
+| Close pairs | 1,000 |
+| Retained traits | 9,525 |
+| Potential trait-pair tests | 45,358,050 |
+| Unique directional-change patterns | 5,146 |
+| Unique null distributions | 23,590 |
+| Significant trait associations | 65,216 |
+| Elapsed runtime | 92.2 seconds |
+
+This benchmark used exact Poisson-binomial significance
+testing. Runtime and memory requirements depend on the
+dataset, number of close pairs, number of distinct
+directional-change patterns, and available hardware.
+
+## Documentation
+
+For documentation of the main function:
+
+```r
+?get_scores
+```
+
+For tutorials on running DeCoTUR and selecting close pairs,
+install the package with vignette building enabled:
+
+```r
+remotes::install_github(
+    "weissmanlab/decotur",
+    build_vignettes = TRUE
+)
+```
+
+Then access the available vignettes:
+
+```r
+browseVignettes("decotur")
+```
 
 ## Troubleshooting
 
-If you encounter the error: "PoissonBinomial.cpp:4:10: fatal error: fftw3.h: No such file or directory" upon installing the PoissonBinomial dependency on a Linux machine, this error can be resolved by first running 
-`sudo apt-get install libfftw3-dev`.
+### Missing FFTW dependency on Linux
+
+If installation of the `PoissonBinomial` dependency fails
+with an error such as:
+
+```
+PoissonBinomial.cpp:4:10: fatal error: fftw3.h:
+No such file or directory
+```
+
+On Debian or Ubuntu, install the FFTW development library:
+
+```bash
+sudo apt-get install libfftw3-dev
+```
+
+Then retry the package installation.
+
+### Windows installation
+
+If compilation from source is required, install the version
+of [Rtools](https://cran.r-project.org/bin/windows/Rtools/)
+appropriate for your R installation.
+
+### Mismatched genome ordering
+
+If DeCoTUR reports that genome names or ordering differ
+between the input matrices, verify that both matrices
+contain the same samples and explicitly align them before
+running the analysis.
+
+## Citation
+
+If you use DeCoTUR in your research, please cite
+[the original manuscript](https://link.springer.com/article/10.1186/s12859-023-05363-4).
+
+## License
+
+GPL-3
