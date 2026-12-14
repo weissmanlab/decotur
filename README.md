@@ -10,7 +10,7 @@ The method and coevolution score are described in
 
 For questions, please contact rohan.mehta@elmhurst.edu.
 
-## What's new in version 0.9.3
+## What's new in version 1.0.0
 
 - Substantially improved computational efficiency and memory usage.
 - Automatic compression of identical directional-change patterns.
