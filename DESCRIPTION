@@ -4,22 +4,20 @@ Title: DeCoTUR (Detecting Coevolving Traits Using Relatives)
 Version: 0.9.2
 Author: Rohan Mehta
 Maintainer: Rohan Mehta <rsmeht4@emory.edu>
-Description: This package provides functions to compute the coevolution score, a method to detect interactions betweeen binary traits (such as SNPs, or the presence/absence of accessory genes in a bacterial genome).
-    Additional helper functions are also provided. Preprint: https://www.biorxiv.org/content/10.1101/2022.03.14.484367v1
-License: Open-source
+Description: Identifies associations between genetic traits by analyzing
+    correlated patterns of evolutionary change across closely related
+    genomes.
+License: GPL-3
 Encoding: UTF-8
 LazyData: true
-Depends: 
-        progress,
-        ggplot2
-        R (>= 3.5.0)
+Depends:
+    R (>= 3.5.0)
 Imports:
-        igraph,
-        stats,
-        utils,
-        pbapply,
-        PoissonBinomial,
-        ggplot2
+    ggplot2,
+    progress,
+    PoissonBinomial,
+    stats,
+    methods
 RoxygenNote: 7.1.2
 Suggests: 
     rmarkdown,
