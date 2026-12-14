@@ -1,7 +1,7 @@
 Package: decotur
 Type: Package
 Title: DeCoTUR (Detecting Coevolving Traits Using Relatives)
-Version: 0.9.3
+Version: 1.0.0
 Author: Rohan Mehta
 Maintainer: Rohan Mehta <rohan.mehta@elmhurst.edu>
 Description: Identifies associations between genetic traits by analyzing
