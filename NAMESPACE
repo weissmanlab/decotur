@@ -1,1 +1,11 @@
 exportPattern("^[[:alpha:]]+")
+importFrom(ggplot2, ggplot)
+importFrom(ggplot2, aes)
+importFrom(ggplot2, geom_histogram)
+importFrom(ggplot2, geom_vline)
+importFrom(ggplot2, theme_bw)
+importFrom(ggplot2, xlab)
+importFrom(ggplot2, ylab)
+
+importFrom(stats, quantile)
+importFrom(methods, show)
