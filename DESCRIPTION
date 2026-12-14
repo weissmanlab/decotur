@@ -18,11 +18,8 @@ Imports:
     PoissonBinomial,
     stats,
     methods
-RoxygenNote: 7.1.2
-Suggests: 
+Suggests:
     rmarkdown,
-    knitr,
-    ggplot2
-VignetteBuilder: 
-    knitr,
-    ggplot2
+    knitr
+VignetteBuilder: knitr
+RoxygenNote: 7.1.2
