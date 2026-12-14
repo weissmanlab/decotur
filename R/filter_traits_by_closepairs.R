@@ -13,12 +13,12 @@
 
 filter_traits_by_closepairs <- function(pa_matrix, closepairs){
   closepairinds <- sort(unique(c(closepairs[,1], closepairs[,2])))
-  pa_matrixsub <- pa_matrix[,closepairinds]
+  pa_matrixsub <- pa_matrix[, closepairinds, drop = FALSE]
   pasum <- rowSums(pa_matrixsub)
   whichpa <- which(pasum > 1 & pasum < length(closepairinds))
   # we need new closepairs which correspond to the new matrix
   cp1 <- match(closepairs[,1], closepairinds)
   cp2 <- match(closepairs[,2], closepairinds)
   newclosepairs <- cbind(cp1, cp2)
-  return(list(pa_matrixsub[whichpa,], newclosepairs))
+  return(list(pa_matrixsub[whichpa, , drop = FALSE], newclosepairs))
 }
