@@ -28,6 +28,46 @@
 get_scores <- function(pa_matrix, distance_matrix, closepair_method, closepair_params, downweight = TRUE, verbose = FALSE) {
   .verbose_message(verbose, "Starting analysis.")
   ## ------------------------------------------------------------
+  ## 0. Check input
+  ## ------------------------------------------------------------
+  if (nrow(distance_matrix) != ncol(distance_matrix)) {
+    stop("Distance matrix must be square.")
+}
+
+if (ncol(pa_matrix) != nrow(distance_matrix)) {
+    stop("Presence/absence and distance matrix dimensions do not match.")
+}
+
+if (anyNA(pa_matrix)) {
+    stop("Presence/absence matrix contains missing values.")
+}
+
+if (!all(pa_matrix %in% c(0, 1))) {
+    stop("Presence/absence matrix must contain only 0 and 1.")
+}
+
+if (any(!is.finite(distance_matrix))) {
+    stop("Distance matrix contains non-finite values.")
+}
+
+if (!is.null(colnames(pa_matrix)) &&
+    !is.null(rownames(distance_matrix))) {
+
+    if (!identical(colnames(pa_matrix),
+                   rownames(distance_matrix))) {
+        stop("Genome names or ordering differ between input matrices.")
+    }
+}
+
+if (!is.null(rownames(distance_matrix)) &&
+    !is.null(colnames(distance_matrix))) {
+
+    if (!identical(rownames(distance_matrix),
+                   colnames(distance_matrix))) {
+        stop("Distance matrix row and column names do not match.")
+    }
+}
+  ## ------------------------------------------------------------
   ## 1. Obtain close pairs
   ## ------------------------------------------------------------
   if (closepair_method == "distance") {
