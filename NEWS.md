@@ -1,4 +1,4 @@
-# decotur 0.9.3
+# DeCoTUR 1.0.0
 
 ## Performance improvements
 
