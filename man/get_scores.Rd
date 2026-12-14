@@ -121,8 +121,8 @@ data frame with the same columns is returned.
 }
 
 \examples{
-data(trait_matrix)
-data(distance_matrix)
+data(example_trait_matrix)
+data(example_distance_matrix)
 
 scores <- get_scores(
   pa_matrix = trait_matrix,
