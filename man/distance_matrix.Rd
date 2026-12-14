@@ -1,4 +1,5 @@
-\name{distance_matrix}
+\name{example_distance_matrix}
+\alias{example_distance_matrix}
 \alias{distance_matrix}
 \docType{data}
 \title{Example distance matrix for Staphylococcus aureus}
@@ -9,7 +10,7 @@ A matrix of pairwise distances between 180 representative
 }
 
 \usage{
-data(distance_matrix)
+data(example_distance_matrix)
 }
 
 \format{
@@ -29,7 +30,7 @@ The genomes correspond to those in the accompanying
 }
 
 \examples{
-data(distance_matrix)
+data(example_distance_matrix)
 dim(distance_matrix)
 distance_matrix[1:5, 1:5]
 }
