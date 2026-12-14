@@ -109,7 +109,7 @@ for (g in groups) {
     probs <- d * q
     probs[!is.finite(probs)] <- 0
     probs <- pmin(pmax(probs, 0), 1)
-    tests$pvalue[g] <- PoissonBinomial::ppbinom(tests$Observed[g] - 1, probs, method = "RefinedNormal", lower.tail = FALSE)
+    tests$pvalue[g] <- PoissonBinomial::ppbinom(tests$Observed[g] - 1, probs, method = "Convolve", lower.tail = FALSE)
     if (verbose) {pb$tick()}
   }
     tests$sig <- tests$pvalue < alpha
