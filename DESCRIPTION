@@ -16,6 +16,7 @@ Imports:
     ggplot2,
     progress,
     PoissonBinomial,
+    pbapply,
     stats,
     methods
 Suggests:
