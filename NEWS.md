@@ -1,5 +1,7 @@
 # DeCoTUR 1.0.0
 
+API and output changes are breaking changes, so existing scripts must be updated to accommodate the changes.
+
 ## Performance improvements
 
 - Collapse traits with identical directional-change patterns
