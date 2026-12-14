@@ -1,34 +1,189 @@
 ---
 title: "How to choose close pairs"
 author: "Rohan Mehta"
-date: "2022-12-22"
-output: html_document
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{How to choose close pairs}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>"
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5
 )
 ```
 
-This vignette describes the different ways you can choose the distance cutoff to determine close pairs in DeCoTUR. First, let's load the data.
+## Introduction
+
+DeCoTUR identifies associations between traits by examining
+changes in trait states between closely related samples.
+The selection of close pairs determines which comparisons
+contribute to the analysis.
+
+DeCoTUR provides three methods for selecting close pairs:
+
+- A specified fraction of pairwise distances.
+- A specified number of close pairs.
+- An explicit distance cutoff.
+
+This vignette demonstrates each method using the example
+distance matrix from 180 *Staphylococcus aureus* genomes
+included with DeCoTUR.
+
 ```{r}
+library(decotur)
+
 data(example_distance_matrix, package = "decotur")
 ```
-One way to obtain a distance cutoff is to say: "I want the smallest 1% of pairwise distances". To do that, you use the following function: 
+
+## Selecting a fraction of pairwise distances
+
+One way to determine a distance cutoff is to specify the
+fraction of pairwise distances to retain. For example,
+we may wish to retain pairs whose distances fall within
+the smallest 1% of pairwise distances.
 
 ```{r}
-library(ggplot2)
-closepairs <- decotur::get_closepairs_fraction(distance_matrix = distance_matrix, distance_fraction = 0.01, show_hist = T, verbose = T)
+closepairs_fraction <- get_closepairs_fraction(
+  distance_matrix = distance_matrix,
+  distance_fraction = 0.01,
+  show_hist = TRUE,
+  verbose = TRUE
+)
+
+nrow(closepairs_fraction)
 ```
 
-Another way to choose close pairs is to specify how many you want. There may be "ties" in this case. For example, let's say you want 500  close pairs. There are 475 close pairs with distance $< 0.001$ and 50 close pairs with distance $=0.002$, and none in between $0.001$ and $0.002$. Then to get 500 close pairs, you must set the distance cutoff to $0.002$ (which would yield 525 close pairs), and then randomly sample 500 of those without replacement. Thus, you need to specify a random seed in this function as well as the number of close pairs you want. 
+The distance cutoff is determined using the specified
+quantile of the pairwise distance distribution.
+
+Because the cutoff is inclusive, ties at the cutoff
+may result in more pairs being retained than the
+requested fraction.
+
+This method is useful when selecting a comparable
+proportion of pairwise comparisons across datasets
+with different numbers of samples.
+
+## Selecting a fixed number of close pairs
+
+Alternatively, we can specify the desired number of
+close pairs.
+
 ```{r}
-closepairs <- decotur::get_closepairs_fixednumber(distance_matrix = distance_matrix, number_close_pairs = 1000, seed = 784, show_hist = T, verbose = T)
+closepairs_fixed <- get_closepairs_fixednumber(
+  distance_matrix = distance_matrix,
+  number_close_pairs = 1000,
+  seed = 784,
+  show_hist = TRUE,
+  verbose = TRUE
+)
+
+nrow(closepairs_fixed)
 ```
 
-Finally, you can also just specify a pairwise distance explicitly.  
+A distance cutoff is determined from the requested
+number of close pairs. When more eligible pairs are
+available than requested, the eligible pairs are
+randomly downsampled without replacement.
+
+For example, suppose 475 pairs have distances below
+a particular cutoff and another 50 pairs have distances
+equal to that cutoff. If 500 close pairs are requested,
+the 525 eligible pairs are randomly downsampled to 500.
+
+A random seed is required to ensure that this
+downsampling is reproducible.
+
+This method is particularly useful for controlling
+computational requirements and comparing analyses
+with different numbers of close pairs.
+
+## Selecting an explicit distance cutoff
+
+When an appropriate distance cutoff is known, it can
+be specified directly.
+
 ```{r}
-closepairs <- decotur::get_closepairs_distance(distance_matrix = distance_matrix, distance_cutoff = 0.0002, show_hist = T, verbose = T)
+closepairs_distance <- get_closepairs_distance(
+  distance_matrix = distance_matrix,
+  distance_cutoff = 0.0002,
+  show_hist = TRUE,
+  verbose = TRUE
+)
+
+nrow(closepairs_distance)
 ```
+
+All eligible pairs with distances less than or equal
+to the specified cutoff are retained.
+
+This method is useful when the distance cutoff has
+a biological interpretation or when the same distance
+threshold is to be applied across multiple analyses.
+
+## Comparing the methods
+
+```{r}
+data.frame(
+  Method = c("Fraction", "Fixed number", "Distance"),
+  ClosePairs = c(
+    nrow(closepairs_fraction),
+    nrow(closepairs_fixed),
+    nrow(closepairs_distance)
+  )
+)
+```
+
+Each method returns a two-column matrix containing
+the indices of the samples in each selected close pair.
+
+```{r}
+head(closepairs_fixed)
+```
+
+## Using close-pair selection in get_scores()
+
+It is not necessary to select close pairs manually before
+running an analysis with `get_scores()`. Instead, specify
+the selection method and its corresponding parameters.
+
+| Method | `closepair_params` |
+|---|---|
+| `distance` | `list(distance_cutoff, show_hist)` |
+| `fraction` | `list(distance_fraction, show_hist)` |
+| `fixednumber` | `list(number_close_pairs, seed, show_hist)` |
+
+For example:
+
+```{r, eval = FALSE}
+scores <- get_scores(
+  pa_matrix = trait_matrix,
+  distance_matrix = distance_matrix,
+  closepair_method = "fixednumber",
+  closepair_params = list(1000, 784, FALSE),
+  downweight = TRUE,
+  verbose = TRUE
+)
+```
+
+## Choosing an appropriate method
+
+There is no universally optimal number of close pairs
+or distance cutoff.
+
+Very restrictive cutoffs may yield too few informative
+trait changes to detect associations. Conversely,
+including more distantly related samples may weaken
+the biological interpretation of individual trait
+differences as correlated evolutionary changes.
+
+The appropriate choice depends on the genetic diversity
+of the dataset, the distribution of pairwise distances,
+the frequency of trait changes, and computational
+constraints.
