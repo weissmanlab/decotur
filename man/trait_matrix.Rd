@@ -1,4 +1,5 @@
-\name{trait_matrix}
+\name{example_trait_matrix}
+\alias{example_trait_matrix}
 \alias{trait_matrix}
 \docType{data}
 \title{Example presence-absence matrix for Staphylococcus aureus}
@@ -9,7 +10,7 @@ subsample of 180 \emph{Staphylococcus aureus} genomes.
 }
 
 \usage{
-data(trait_matrix)
+data(example_trait_matrix)
 }
 
 \format{
@@ -33,7 +34,7 @@ The genomes correspond to those in the accompanying
 }
 
 \examples{
-data(trait_matrix)
+data(example_trait_matrix)
 dim(trait_matrix)
 trait_matrix[1:5, 1:5]
 }
