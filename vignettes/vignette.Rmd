@@ -212,7 +212,7 @@ if (
   requireNamespace("igraph", quietly = TRUE) &&
   requireNamespace("ggraph", quietly = TRUE)
 ) {
-
+library(ggraph)
   graph_data <- tograph[, c(
     "Trait1", "Trait2", "Score", "polarity"
   )]
