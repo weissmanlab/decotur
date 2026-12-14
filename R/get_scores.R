@@ -105,6 +105,11 @@ if (!is.null(rownames(distance_matrix)) &&
   pa_matrix <- pam[[1]]
   close_pairs <- pam[[2]]
   n_traits <- nrow(pa_matrix)
+  if (n_traits < 2L) {
+    .verbose_message(verbose, "Fewer than two traits retained. No associations to test.")
+    return(data.frame(Trait1 = character(), Trait2 = character(), PositiveAssociation = numeric(), NegativeAssociation = numeric(), Score = numeric(),
+        UnweightedPositive = numeric(), UnweightedNegative = numeric(), pvalue = numeric(), sig = logical(), stringsAsFactors = FALSE))
+  }
   n_tests <- choose(n_traits, 2)
   .verbose_message(verbose, "Retained ", n_traits, " traits representing ", format(n_tests, big.mark = ","), " trait-pair tests.")
   ## ------------------------------------------------------------
