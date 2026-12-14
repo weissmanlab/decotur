@@ -12,59 +12,260 @@ vignette: >
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>"
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5
 )
 ```
 
-To get started with DeCoTUR, we need to first acquire some data. There is an example distance matrix and an example trait matrix that came with this package in the "data" folder.
+## Introduction
+
+DeCoTUR (Detecting Coevolving Traits Using Relatives) identifies
+associations between traits by examining correlated patterns of
+presence-absence changes among closely related genomes.
+
+The analysis requires two inputs:
+
+- A binary presence-absence matrix, with traits in rows and
+  genomes in columns.
+- A square matrix of pairwise distances between genomes.
+
+The genomes must appear in the same order in both matrices.
+Presence-absence data must contain only zeros and ones, with
+no missing values.
+
+## Loading example data
+
+DeCoTUR includes example data from 180 *Staphylococcus aureus*
+genomes.
+
 ```{r}
+library(decotur)
+
 data(example_distance_matrix, package = "decotur")
 data(example_trait_matrix, package = "decotur")
+
+dim(trait_matrix)
+dim(distance_matrix)
 ```
 
-The first thing that we need to do is find samples that are closely related to each other. Trait differences between these pairs of samples will count towards the score. For demonstration purposes, here is a histogram of the pairwise distances with the top 500 close pairs to the left of the vertical line.
+Before performing an analysis, it is useful to verify that
+the genome identifiers are aligned.
 
-```
-closepairs <- decotur::get_closepairs_fixednumber(distance_matrix, 5000, 1, T, T)
-```
-
-Actually computing the scores should be a one-liner:
 ```{r}
-library(ggplot2)
-library(progress)
-library(PoissonBinomial)
-scores <- decotur::get_scores(pa_matrix = trait_matrix, distance_matrix = distance_matrix, closepair_method = 'fixednumber', closepair_params = list(500, 1, T), blocksize = 100, downweight = TRUE, withsig = TRUE, verbose = TRUE, version = 'speed')
+identical(colnames(trait_matrix), rownames(distance_matrix))
+identical(colnames(trait_matrix), colnames(distance_matrix))
 ```
 
-## Analyzing the Results
-First, let's only keep the significant scores and remove the unannotated genes.
+## Selecting close pairs
+
+DeCoTUR detects associations by examining trait differences
+between pairs of closely related genomes.
+
+Three methods are available for selecting close pairs:
+
+- `distance`: Select pairs within a specified distance cutoff.
+- `fraction`: Determine a distance cutoff using a specified
+  quantile of pairwise distances.
+- `fixednumber`: Select a specified number of close pairs,
+  using random downsampling if necessary.
+
+For this example, we select 500 close pairs. The following
+function displays the distribution of pairwise distances
+and the selected cutoff.
+
 ```{r}
-library(stringr)
-tograph <- subset(scores, sig & !str_detect(scores$Trait1, 'group') & !str_detect(scores$Trait2, 'group'))
+closepairs <- get_closepairs_fixednumber(
+  distance_matrix,
+  number_close_pairs = 500,
+  seed = 1,
+  show_hist = TRUE,
+  verbose = TRUE
+)
 ```
-Now let's make a network and plot the results.
+
+The resulting matrix contains the indices of the two genomes
+in each selected close pair.
+
 ```{r}
-library(ggraph)
-library(igraph)
-tograph$polarity <- tograph$PositiveAssociation > tograph$NegativeAssociation
-tograph$polarity <- factor(tograph$polarity, levels= c('TRUE', 'FALSE'),
-                           labels = c('Association', 'Dissociation'))
-graph_data_frame <- tograph[, c(1, 2, 5, 9)]
-g <- graph_from_data_frame(graph_data_frame, directed = F)
-gg <- ggraph(g, layout = 'fr') + geom_edge_link(aes(color = Score, linetype = polarity), width = 1) +
-  scale_edge_color_gradient(name = 'Interaction', low = 'gray80', high = 'black') +
-  scale_edge_linetype(name = 'Polarity') +
-  geom_node_label(aes(label = name), color = 'black', alpha = 0.7, repel = T) +
-  geom_node_point(size=3) +
-  coord_equal() + theme(legend.text.align = 0) +
-  guides(
-    fill = guide_legend(
-      override.aes = aes(label = "")
+head(closepairs)
+```
+
+## Detecting trait associations
+
+The entire analysis can be performed using `get_scores()`.
+There is no need to select close pairs separately beforehand.
+
+```{r}
+scores <- get_scores(
+  pa_matrix = trait_matrix,
+  distance_matrix = distance_matrix,
+  closepair_method = "fixednumber",
+  closepair_params = list(500, 1, FALSE),
+  downweight = TRUE,
+  verbose = TRUE
+)
+```
+
+When `downweight = TRUE`, close pairs are weighted according
+to their equivalence classes to reduce redundancy among
+related comparisons.
+
+To improve computational efficiency, DeCoTUR groups traits
+with identical directional-change patterns and avoids
+repeated calculations of identical null distributions.
+
+Statistical significance is evaluated using exact
+Poisson-binomial convolution. A Bonferroni correction is
+applied across all distinct trait pairs among retained traits.
+
+Only statistically significant associations are returned.
+
+## Interpreting the results
+
+```{r}
+dim(scores)
+head(scores)
+```
+
+The output contains the following columns:
+
+| Column | Description |
+|---|---|
+| `Trait1` | First trait identifier |
+| `Trait2` | Second trait identifier |
+| `PositiveAssociation` | Weighted concordant changes |
+| `NegativeAssociation` | Weighted opposing changes |
+| `Score` | Maximum of the positive and negative association scores |
+| `UnweightedPositive` | Number of concordant changes |
+| `UnweightedNegative` | Number of opposing changes |
+| `pvalue` | Unadjusted Poisson-binomial p-value |
+| `sig` | Significance after Bonferroni correction |
+
+Positive associations indicate that traits tend to change
+in the same direction across close pairs. Negative
+associations indicate opposing directional changes.
+
+The association score describes the strength of the
+observed association, whereas the p-value describes its
+statistical significance under the null model.
+
+Associations can be sorted by score or p-value.
+
+```{r}
+head(scores[order(-scores$Score), ])
+head(scores[order(scores$pvalue), ])
+```
+
+## Visualizing trait associations
+
+Significant trait associations can be represented as an
+undirected network, with traits represented by nodes and
+associations represented by edges.
+
+The following example uses the optional packages `igraph`
+and `ggraph`.
+
+For visualization, we exclude gene identifiers containing
+the string "group", which identifies unannotated gene
+families in this example dataset.
+
+```{r}
+tograph <- subset(
+  scores,
+  !grepl("group", Trait1) &
+  !grepl("group", Trait2)
+)
+```
+
+Classify associations according to their predominant
+direction.
+
+```{r}
+tograph$polarity <- factor(
+  ifelse(
+    tograph$PositiveAssociation > tograph$NegativeAssociation,
+    "Association",
+    ifelse(
+      tograph$NegativeAssociation > tograph$PositiveAssociation,
+      "Dissociation",
+      "Mixed"
     )
-  ) + 
-  theme_graph(base_family = 'Arial')
-```
-```{r, fig.show='hold', fig.width=20, fig.height=20, collapse=TRUE}
-gg
+  ),
+  levels = c("Association", "Dissociation", "Mixed")
+)
 ```
 
+For readability, this example displays at most the 100
+highest-scoring associations.
+
+```{r}
+tograph <- head(
+  tograph[order(-tograph$Score), ],
+  100
+)
+```
+
+```{r, fig.width = 9, fig.height = 9}
+if (
+  nrow(tograph) > 0 &&
+  requireNamespace("igraph", quietly = TRUE) &&
+  requireNamespace("ggraph", quietly = TRUE)
+) {
+
+  graph_data <- tograph[, c(
+    "Trait1", "Trait2", "Score", "polarity"
+  )]
+
+  g <- igraph::graph_from_data_frame(
+    graph_data,
+    directed = FALSE
+  )
+
+  set.seed(1)
+
+  ggraph::ggraph(g, layout = "fr") +
+    ggraph::geom_edge_link(
+      ggplot2::aes(
+        colour = Score,
+        linetype = polarity
+      )
+    ) +
+    ggraph::scale_edge_colour_gradient(
+      name = "Score",
+      low = "gray80",
+      high = "black"
+    ) +
+    ggraph::scale_edge_linetype(
+      name = "Polarity"
+    ) +
+    ggraph::geom_node_point(size = 3) +
+    ggraph::geom_node_label(
+      ggplot2::aes(label = name),
+      repel = TRUE,
+      size = 3
+    ) +
+    ggplot2::coord_equal() +
+    ggraph::theme_graph()
+
+} else {
+
+  message(
+    "No associations to plot, or optional ",
+    "visualization packages are unavailable."
+  )
+}
+```
+
+## Saving the results
+
+The significant associations can be exported for further
+analysis.
+
+```{r, eval = FALSE}
+write.csv(
+  scores,
+  "decotur_results.csv",
+  row.names = FALSE
+)
+```
