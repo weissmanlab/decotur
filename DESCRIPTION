@@ -21,6 +21,8 @@ Imports:
     methods
 Suggests:
     rmarkdown,
-    knitr
+    knitr,
+    igraph,
+    ggraph
 VignetteBuilder: knitr
 RoxygenNote: 7.1.2
