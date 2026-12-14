@@ -30,6 +30,8 @@ get_scores <- function(pa_matrix, distance_matrix, closepair_method, closepair_p
   ## ------------------------------------------------------------
   ## 0. Check input
   ## ------------------------------------------------------------
+  pa_matrix <- as.matrix(pa_matrix)
+  distance_matrix <- as.matrix(distance_matrix)
   if (nrow(distance_matrix) != ncol(distance_matrix)) {
     stop("Distance matrix must be square.")
 }
